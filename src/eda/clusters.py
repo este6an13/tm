@@ -1,10 +1,10 @@
 from datetime import date
 
 from numpy import vstack
-from scipy.cluster.hierarchy import linkage
+from scipy.cluster.hierarchy import fcluster, linkage
 
 from src.data.load import get_complete_dates, load_counts
-from src.eda.artifacts import plots
+from src.eda.artifacts import plots, tables
 from src.eda.utils import get_station_details, station_normalized_profile
 from src.utils.hash import hash_params
 
@@ -35,8 +35,8 @@ def analysis():
     TIME_MIN = 400
     TIME_MAX = 2300
     WINDOW_MINUTES = 15
-    # STATION_IDS = [1, 6, 8, 9, 10, 11, 14, 18, 20, 21, 22, 25, 29]
-    STATION_IDS = [6, 9, 10, 22]
+    STATION_IDS = [1, 6, 8, 9, 10, 11, 14, 18, 20, 21, 22, 25, 29]
+    # STATION_IDS = [6, 9, 10, 22]
     # PLOT_STATION_IDS = [1, 8, 9, 10, 11, 14, 18, 20, 21, 22, 25]
     # PLOT_STATION_IDS = [9]
 
@@ -49,15 +49,18 @@ def analysis():
 
     DAY_TYPES = ["WD"]
 
+    N_CLUSTERS = 2
+
     params_dict = {
         "time_min": TIME_MIN,
         "time_max": TIME_MAX,
         "window_minutes": WINDOW_MINUTES,
         "station_ids": STATION_IDS,
         "day_types": DAY_TYPES,
+        "n_clusters": N_CLUSTERS,
     }
 
-    _, params_hash = hash_params(params_dict)
+    params_str, params_hash = hash_params(params_dict)
     print(params_hash[:7])
 
     # station_ids=,
@@ -73,22 +76,32 @@ def analysis():
     station_groups = counts_df.groupby("station_id")
 
     for day_type in DAY_TYPES:
-        names, vectors = [], []
+        ids, codes, names, vectors = [], [], [], []
         for _, station_df in station_groups:
-            _, _, station_name = get_station_details(station_df)
+            station_id, station_code, station_name = get_station_details(station_df)
             print(station_name)
 
             station_dt_df = station_df[station_df.day_type == day_type]
 
             station_dt_df = station_df[station_df.day_type == day_type]
             vector = station_normalized_profile(station_dt_df)
+            ids.append(station_id)
+            codes.append(station_code)
             names.append(station_name)
             vectors.append(vector)
 
         X = vstack(vectors)
 
         Z = clustering(X)
-        plots.sg_dendrogram_plot(Z, names, params_hash, day_type)
+        plots.sg_dendrogram_plot(Z, names, params_str, params_hash, day_type)
+
+        labels = fcluster(Z, t=N_CLUSTERS, criterion="maxclust")
+        _sg_clusters_table = [
+            (s_id, code, name, day_type, int(c))
+            for s_id, code, name, c in zip(ids, codes, names, labels)
+        ]
+
+        tables.sg_clusters_table(_sg_clusters_table, params_str, params_hash, day_type)
 
 
 if __name__ == "__main__":

@@ -95,3 +95,22 @@ def g_mr_ci_p_table_outs(_g_mr_ci_p_table_outs, params_str, params_hash):
     )
     df.to_csv(f"artifacts/eda/day_type/{params_hash[:7]}_g_mr_ci_p_table_outs.csv")
     record_artifact("g_mr_ci_p_table_outs", params_str, params_hash)
+
+
+def sg_clusters_table(_sg_clusters_table, params_str, params_hash, day_type):
+    df = DataFrame(
+        [
+            {
+                "station_id": r[0],
+                "station_code": r[1],
+                "station_name": r[2],
+                "day_type": r[3],
+                "cluster": r[4],
+            }
+            for r in _sg_clusters_table
+        ]
+    )
+    df.to_csv(
+        f"artifacts/eda/day_type/{params_hash[:7]}_sg_clusters_table_{day_type}.csv"
+    )
+    record_artifact(f"sg_clusters_table_{day_type}", params_str, params_hash)
