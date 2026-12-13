@@ -1,6 +1,6 @@
 # 🚊 Stochastic Modelling for Bogotá's BRT System
 
-This is a sibling repo to [OSLTM](https://github.com/este6an13/osltm) but will contain only a set of handpicked algorithms I really need. OSLTM repo will be treated as a sandbox to generate and run experiments and new ideas, but the core set of algorithms to generate robust and justified statistical findings will live in this repo.
+Sibling repo to [OSLTM](https://github.com/este6an13/osltm). OSLTM is a sandbox where ideas were generated and tried without much order. TM is where results are built deliberately, one question at a time, with the aim of producing reproducible, statistically justified findings that could be published.
 
 ### Currently I have:
 
@@ -42,11 +42,23 @@ Artifacts are just data and plots the scripts generate that could be reported. I
 
 - `sg_dist_matrix_plot`: This is a matrix rendered as a heatmap. Darker tones mean higher distances. Each cell in the matrix is one specific date. We have some "macro-cells", one per day type. THe diagonal should be lighter. It shows within distances. The between distances of each pairs are both in the upper and lower triangles and if all is consistent they should show darker. This plot is useful because it helps identify any potential anomaly. For instance ia specific row/column is darker than the other cells in a macro-cell, it means that day behaved differently. I found for instance that *Sábado Santo* and *December 24th* show those behaviors, because they aren't formally holidays but they dynamics are similar to one.
 
+- `sg_dist_matrix_anomalies`: Table per station and direction, ranking days by their mean distance to the other days of the same day type (and the ratio to the day type's median). It's the numeric companion of the heatmap, used to name the anomalous days.
+
+- `sm_profile_plot`: Weekday profiles per month (median per month), one panel per direction. Used for seasonality: it shows that the shape of the weekday profile is stable across the year and that months differ mainly in volume, with December and January clearly lower.
+
+- `swd_profile_plot`: Profiles per day of the week (Monday to Friday), to check that individual weekdays behave alike and justify pooling them into a single weekday group.
+
+- `sg_dendrogram_plot`: Hierarchical clustering (Ward) of stations by the shape of their normalized median profile (check-ins and check-outs concatenated, each summing to 1), one per day type.
+
+- `sg_clusters_table`: Table mapping each station to its cluster for a given day type, from cutting the dendrogram.
+
 ### What's next:
 
-- Day Type Groups: in progress, some plots missing
-- Stations Patterns: Are stations time series of the same day type different, are they similar in shape in magnitude, can we define groups?
-- Seasonality: check if one month behaves different to another. I won't check between years really.
+- Day Type Groups: done. Weekdays, Saturdays and Sundays/holidays are clearly separated at every station analyzed.
+- Seasonality: done for weekdays. The profile shape is stable across the year; what varies is volume, with December (and to a lesser extent January) clearly lower. With a single year of data, month effects and one-off events can't be told apart yet.
+- Station Patterns: in progress. Clustering stations by profile shape suggests two archetypes: origin stations (morning check-ins, evening check-outs) and destination stations (the inverse).
+- Rerun `day_type.py` and `seasonality.py` on all sampled stations after the per-station date-completeness fix.
+- Publish the preliminary EDA results as HTML pages.
 
 ### Backlog:
 
@@ -54,14 +66,8 @@ Artifacts are just data and plots the scripts generate that could be reported. I
 - Some stratified sampling may be useful later once we characterize the stations profiles a bit
 - Because stations depend on dates sampling, some dates don't have certain station, and it may break downstream analysis using a different sampling. Not sure how to fix this at this moment, since I wouldn't like analysis scripts to trigger a data pipelien to collect that data.
 
-### Note:
+### How this codebase is written
 
-I'm writing these scripts by hand, without autocompletion or agentic assistance, as a deliberate practice.
+The first version of this repo (data pipeline, day-type and seasonality analyses) was written by hand, as practice and because it was meant to become an MSc thesis. That's no longer the plan, and the priority now is to deliver results sooner and explore more of the data than manual EDA allows, so development is now AI-assisted (Claude Code).
 
-If I eventually present these findings as a research project, I want to ensure that I understand every line of code.
-
-The algorithms are handpicked from the OSLTM repo, where most of them were generated with AI assitance. However, the scripts in this repository are my own implementations. They may be clumsy, buggy and suboptimal, but they reflect my own coding style and understanding.
-
-Every line represents code that I can explain, debug, and improve myself and that's the goal of this project.
-
-> Update (8/23/2026): Ok, I'm using AI (specifically Claude Opus 5 in Claude Desktop) to help me write the matplotlib plots scripts though. I just know it would take me so much time doing it myself manually, and they wouldn't look good. But I'm not letting any agent make edits. I copy and paste snippets and tailor them. And all the input data computation is done manually just like the rest of the codebase.
+What hasn't changed is the standard: every analysis starts from an explicit question, every change is reviewed before it's committed, every artifact can be traced to the parameters that produced it, and I study and understand every statistical method before relying on its results. Authorship of the lines matters less than whether the results are verified.
