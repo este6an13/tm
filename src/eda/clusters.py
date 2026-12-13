@@ -5,7 +5,11 @@ from scipy.cluster.hierarchy import fcluster, linkage
 
 from src.data.load import get_complete_dates, load_counts
 from src.eda.artifacts import plots, tables
-from src.eda.utils import get_station_details, station_normalized_profile
+from src.eda.utils import (
+    get_station_details,
+    station_normalized_profile,
+    time_series_columns,
+)
 from src.utils.hash import hash_params
 
 
@@ -75,6 +79,9 @@ def analysis():
 
     station_groups = counts_df.groupby("station_id")
 
+    # same column order station_normalized_profile uses to build each row of X
+    ti_cols, _ = time_series_columns(counts_df)
+
     for day_type in DAY_TYPES:
         ids, codes, names, vectors = [], [], [], []
         for _, station_df in station_groups:
@@ -102,6 +109,10 @@ def analysis():
         ]
 
         tables.sg_clusters_table(_sg_clusters_table, params_str, params_hash, day_type)
+
+        plots.sg_clusters_overlay_plot(
+            X, names, labels, ti_cols, params_str, params_hash, day_type
+        )
 
 
 if __name__ == "__main__":

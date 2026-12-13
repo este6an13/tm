@@ -642,3 +642,73 @@ def sg_dendrogram_plot(Z, labels, params_str, params_hash, day_type):
     fig.savefig(path, dpi=200, bbox_inches="tight")
 
     record_artifact(f"sg_{day_type}_dendogram_plot", params_str, params_hash)
+
+
+# rows: one per cluster, columns: check-ins / check-outs
+# each panel overlays the normalized profile of every member station (thin)
+# and the cluster median profile (bold)
+def _make_sg_clusters_overlay_plot(X, names, labels, ti_cols, day_type):
+    # each row of X is [ti_profile | to_profile], both in ti_cols order
+    n_t = X.shape[1] // 2
+    time_cols = [int(c.replace("ti_", "")) for c in ti_cols]
+    x = list(map(time_int_to_minutes, time_cols))
+    clusters = sorted(set(labels))
+
+    fig, axes = plt.subplots(
+        len(clusters),
+        2,
+        figsize=(14, 3.5 * len(clusters)),
+        sharex=True,
+        sharey="col",
+        layout="constrained",
+    )
+    axes = axes.reshape(len(clusters), 2)  # keep 2D indexing with a single cluster
+
+    halves = ((slice(0, n_t), "Check-ins"), (slice(n_t, None), "Check-outs"))
+
+    for row, c in enumerate(clusters):
+        members = [i for i, label in enumerate(labels) if label == c]
+        for col, (half, title) in enumerate(halves):
+            ax = axes[row, col]
+            block = X[members, half]
+            for i, profile in zip(members, block):
+                ax.plot(x, profile, lw=1, alpha=0.7, label=names[i])
+            ax.plot(x, median(block, axis=0), color="black", lw=2.5, label="median")
+            ax.set_title(
+                f"Cluster {c} - {title} (n={len(members)})", fontsize=11, loc="left"
+            )
+            ax.grid(True, alpha=0.3)
+            ax.spines[["top", "right"]].set_visible(False)
+
+        axes[row, 0].set_ylabel("share of daily total")
+        axes[row, 1].legend(
+            frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1)
+        )
+
+    ax_range = range(time_cols[0] - time_cols[0] % 100, time_cols[-1] + 1, 100)
+    for ax in axes[-1]:
+        ax.set_xticks(list(map(time_int_to_minutes, ax_range)))
+        ax.set_xticklabels(list(map(time_int_to_str, ax_range)))
+        ax.set_xlabel("time of day")
+        ax.tick_params(axis="x", rotation=45)
+
+    fig.suptitle(
+        f"Station clusters: normalized {day_type} profiles",
+        fontsize=14,
+        fontweight="bold",
+    )
+
+    return fig
+
+
+def sg_clusters_overlay_plot(
+    X, names, labels, ti_cols, params_str, params_hash, day_type
+):
+    fig = _make_sg_clusters_overlay_plot(X, names, labels, ti_cols, day_type)
+    fig.savefig(
+        f"artifacts/eda/day_type/{params_hash[:7]}_sg_{day_type}_clusters_overlay_plot.jpg",
+        dpi=200,
+        bbox_inches="tight",
+    )
+    plt.close(fig)
+    record_artifact(f"sg_{day_type}_clusters_overlay_plot", params_str, params_hash)
