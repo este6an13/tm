@@ -210,10 +210,8 @@ def analysis():
     TIME_MIN = 400
     TIME_MAX = 2300
     WINDOW_MINUTES = 15
-    # STATION_IDS = [1, 6, 8, 9, 10, 11, 14, 18, 20, 21, 22, 25, 29]
-    # PLOT_STATION_IDS = [1, 8, 9, 10, 11, 14, 18, 20, 21, 22, 25]
-    STATION_IDS = [9]
-    PLOT_STATION_IDS = [9]
+    STATION_IDS = [1, 6, 8, 9, 10, 11, 14, 18, 20, 21, 22, 25, 29]
+    PLOT_STATION_IDS = [1, 6, 8, 9, 10, 11, 14, 18, 20, 21, 22, 25, 29]
     # SEED_BOOTSTRAP_SG_TIME_SERIES is another param
 
     START_DATE = date(2025, 1, 1)

@@ -163,6 +163,9 @@ def analysis():
     TIME_MAX = 2300
     WINDOW_MINUTES = 15
     # STATION_IDS = [1, 6, 8, 9, 10, 11, 14, 18, 20, 21, 22, 25, 29]
+    # only these stations were sampled deeply enough for a monthly test
+    # (~12 weekdays per month); the rest only have the base stratified sample
+    # (~3 days per month and day type), too few for within-month distances
     STATION_IDS = [6, 9, 10, 22]
     # PLOT_STATION_IDS = [1, 8, 9, 10, 11, 14, 18, 20, 21, 22, 25]
     # PLOT_STATION_IDS = [9]
@@ -181,6 +184,9 @@ def analysis():
         "window_minutes": WINDOW_MINUTES,
         "station_ids": STATION_IDS,
         "seed": SEED_BOOTSTRAP_SG_TIME_SERIES,
+        "start_date": str(START_DATE),
+        "end_date": str(END_DATE),
+        "station_dates": sorted([f"{dt}:{s_id}" for dt, s_id in STATION_DATES]),
     }
 
     params_str, params_hash = hash_params(params_dict)

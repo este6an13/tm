@@ -53,7 +53,7 @@ def analysis():
 
     DAY_TYPES = ["WD"]
 
-    N_CLUSTERS = 2
+    N_CLUSTERS = 3
 
     params_dict = {
         "time_min": TIME_MIN,
@@ -62,6 +62,9 @@ def analysis():
         "station_ids": STATION_IDS,
         "day_types": DAY_TYPES,
         "n_clusters": N_CLUSTERS,
+        "start_date": str(START_DATE),
+        "end_date": str(END_DATE),
+        "station_dates": sorted([f"{dt}:{s_id}" for dt, s_id in STATION_DATES]),
     }
 
     params_str, params_hash = hash_params(params_dict)

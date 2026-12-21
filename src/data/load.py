@@ -5,6 +5,10 @@ from pandas import DataFrame
 from src.db.repo import CountsRepo
 from src.db.session import SessionLocal
 
+# service core hours used for the date-completeness check (see get_complete_dates)
+CORE_TIME_MIN = 600
+CORE_TIME_MAX = 1945
+
 
 # this construction ensures colums will be sorted (asc)
 def time_columns(time_min: int = 400, time_max: int = 2300, window_minutes: int = 15):
@@ -147,10 +151,17 @@ def get_complete_dates(
 ):
     db = SessionLocal()
 
+    # the source has no row for a window with zero trips, so missing windows at the
+    # quiet edges of the day (early morning, late night) are zeros, not missing data.
+    # completeness is therefore only checked inside service core hours, where a gap
+    # points to a real outage; analyses still load (and zero-fill) the full window
+    core_min = max(time_min, CORE_TIME_MIN)
+    core_max = min(time_max, CORE_TIME_MAX)
+
     counts_repo = CountsRepo(db)
     complete_dates = counts_repo.get_complete_dates(
-        time_min,
-        time_max,
+        core_min,
+        core_max,
         station_ids,
         window_minutes,
         start_date,
