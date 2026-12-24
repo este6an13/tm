@@ -9,6 +9,12 @@ def time_series_columns(station_df):
     return ti_cols, to_cols
 
 
+# the count columns of a single-direction frame (ti_ or to_), in frame order;
+# selecting by inclusion keeps any metadata column out of the distances
+def frame_time_columns(t_series_df):
+    return [c for c in t_series_df.columns if c.startswith(("ti_", "to_"))]
+
+
 def _station_time_series(station_df):
     ti_cols, to_cols = time_series_columns(station_df)
     ti_series = station_df[TIME_SERIES_PREFIX_COLS + ti_cols]

@@ -9,7 +9,7 @@ from src.eda.artifacts import tables
 from src.eda.artifacts.load import load_sg_r_ci_tables
 from src.eda.artifacts.utils import record_artifact
 from src.eda.utils import (
-    TIME_SERIES_PREFIX_COLS,
+    frame_time_columns,
     get_station_details,
     station_time_series,
 )
@@ -121,7 +121,7 @@ def sg_profile_plot(station_df, params_str, params_hash):
     ti_curves = {}
     ti_g_groups = ti_series_df.groupby("day_type")
     for day_type, ti_g_group in ti_g_groups:
-        ti_g_group_matrix = ti_g_group.drop(columns=TIME_SERIES_PREFIX_COLS).values
+        ti_g_group_matrix = ti_g_group[frame_time_columns(ti_g_group)].values
         med = median(ti_g_group_matrix, axis=0)
         q25, q75 = percentile(ti_g_group_matrix, [25, 75], axis=0)
         n = ti_g_group_matrix.shape[0]
@@ -131,7 +131,7 @@ def sg_profile_plot(station_df, params_str, params_hash):
     to_curves = {}
     to_g_groups = to_series_df.groupby("day_type")
     for day_type, to_g_group in to_g_groups:
-        to_g_group_matrix = to_g_group.drop(columns=TIME_SERIES_PREFIX_COLS).values
+        to_g_group_matrix = to_g_group[frame_time_columns(to_g_group)].values
         med = median(to_g_group_matrix, axis=0)
         q25, q75 = percentile(to_g_group_matrix, [25, 75], axis=0)
         n = to_g_group_matrix.shape[0]
@@ -551,7 +551,7 @@ def sm_profile_plot(station_df, params_str, params_hash):
     ti_curves = {}
     ti_m_groups = ti_series_df.groupby("month")
     for month, ti_m_group in ti_m_groups:
-        ti_m_group_matrix = ti_m_group.drop(columns=TIME_SERIES_PREFIX_COLS).values
+        ti_m_group_matrix = ti_m_group[frame_time_columns(ti_m_group)].values
         med = median(ti_m_group_matrix, axis=0)
         q25, q75 = percentile(ti_m_group_matrix, [25, 75], axis=0)
         n = ti_m_group_matrix.shape[0]
@@ -561,7 +561,7 @@ def sm_profile_plot(station_df, params_str, params_hash):
     to_curves = {}
     to_m_groups = to_series_df.groupby("month")
     for month, to_m_group in to_m_groups:
-        to_m_group_matrix = to_m_group.drop(columns=TIME_SERIES_PREFIX_COLS).values
+        to_m_group_matrix = to_m_group[frame_time_columns(to_m_group)].values
         med = median(to_m_group_matrix, axis=0)
         q25, q75 = percentile(to_m_group_matrix, [25, 75], axis=0)
         n = to_m_group_matrix.shape[0]
@@ -599,7 +599,7 @@ def swd_profile_plot(station_df, params_str, params_hash):
     ti_curves = {}
     ti_wd_groups = ti_series_df.groupby("day_of_week")
     for wd, ti_wd_group in ti_wd_groups:
-        ti_wd_group_matrix = ti_wd_group.drop(columns=TIME_SERIES_PREFIX_COLS).values
+        ti_wd_group_matrix = ti_wd_group[frame_time_columns(ti_wd_group)].values
         med = median(ti_wd_group_matrix, axis=0)
         q25, q75 = percentile(ti_wd_group_matrix, [25, 75], axis=0)
         n = ti_wd_group_matrix.shape[0]
@@ -609,7 +609,7 @@ def swd_profile_plot(station_df, params_str, params_hash):
     to_curves = {}
     to_wd_groups = to_series_df.groupby("day_of_week")
     for wd, to_wd_group in to_wd_groups:
-        to_wd_group_matrix = to_wd_group.drop(columns=TIME_SERIES_PREFIX_COLS).values
+        to_wd_group_matrix = to_wd_group[frame_time_columns(to_wd_group)].values
         med = median(to_wd_group_matrix, axis=0)
         q25, q75 = percentile(to_wd_group_matrix, [25, 75], axis=0)
         n = to_wd_group_matrix.shape[0]

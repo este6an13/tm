@@ -8,7 +8,7 @@ from scipy.spatial.distance import cdist, pdist
 from src.data.load import get_complete_dates, load_counts
 from src.eda.artifacts import plots
 from src.eda.utils import (
-    TIME_SERIES_PREFIX_COLS,
+    frame_time_columns,
     get_station_details,
     station_time_series,
 )
@@ -34,7 +34,7 @@ def sample_with_replacement(arr):
 def station_months_matrices(day_type_df, bootstrap=False):
     sm_matrices = {}
     for month, month_df in day_type_df.groupby("month"):
-        matrix = month_df.drop(columns=TIME_SERIES_PREFIX_COLS).values
+        matrix = month_df[frame_time_columns(month_df)].values
         sm_matrices[month] = sample_with_replacement(matrix) if bootstrap else matrix
     return sm_matrices
 
