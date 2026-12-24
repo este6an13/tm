@@ -6,7 +6,7 @@ from numpy.random import default_rng
 from scipy.spatial.distance import cdist, pdist
 
 from src.data.load import get_complete_dates, load_counts
-from src.eda.artifacts import plots
+from src.eda.artifacts import plots, tables
 from src.eda.utils import (
     frame_time_columns,
     get_station_details,
@@ -17,6 +17,9 @@ from src.utils.hash import hash_params
 from src.utils.seeds import SEED_BOOTSTRAP_SG_TIME_SERIES
 
 BOOTSTRAP_ITER = 5000
+
+# shape-only distance: volume differences between months are left out
+DISTANCE_METRIC = "correlation"
 
 rng = default_rng(SEED_BOOTSTRAP_SG_TIME_SERIES)
 
@@ -43,7 +46,7 @@ def within_months_analysis(sm_matrices):
     dist_arrays = {}
     means = {}
     for m in MONTHS:
-        dist_array = pdist(sm_matrices[m], metric="correlation")
+        dist_array = pdist(sm_matrices[m], metric=DISTANCE_METRIC)
         mean = dist_array.mean()  # already excludes diagonal
         means[m] = mean
         dist_arrays[m] = dist_array
@@ -53,7 +56,9 @@ def within_months_analysis(sm_matrices):
 def between_months_analysis(sm_matrices):
     dist_arrays = {}
     for m1, m2 in MONTHS_PAIRS:
-        pair_dist_matrix = cdist(sm_matrices[m1], sm_matrices[m2], metric="correlation")
+        pair_dist_matrix = cdist(
+            sm_matrices[m1], sm_matrices[m2], metric=DISTANCE_METRIC
+        )
         pair_dist_array = pair_dist_matrix.ravel()  # 1D to concatenate
         dist_arrays[(m1, m2)] = pair_dist_array
 
@@ -133,12 +138,14 @@ def analyze_station(
     ti_series_df, to_series_df = station_time_series(station_df)
     # dists shapes are nested: [{m1: w1, ...} {p1: b1, ...}]
     print("CHECK-INS")
-    _ = analyze_time_series(ti_series_df, bootstrap, day_types=day_types)  # check-ins
+    ins_results = analyze_time_series(ti_series_df, bootstrap, day_types=day_types)
     print("CHECK-OUTS")
-    _ = analyze_time_series(to_series_df, bootstrap, day_types=day_types)  # check-outs
+    outs_results = analyze_time_series(to_series_df, bootstrap, day_types=day_types)
 
     if artifacts:
         generate_station_artifacts(station_df, params_str, params_hash)
+
+    return ins_results, outs_results
 
 
 def analysis():
@@ -178,11 +185,16 @@ def analysis():
         START_DATE, END_DATE, STATION_IDS, TIME_MIN, TIME_MAX, WINDOW_MINUTES
     )
 
+    DAY_TYPES_OVERRIDE = ["WD"]  # I'm only interested in analyzing seasonality in WD
+
     params_dict = {
         "time_min": TIME_MIN,
         "time_max": TIME_MAX,
         "window_minutes": WINDOW_MINUTES,
         "station_ids": STATION_IDS,
+        "day_types": DAY_TYPES_OVERRIDE,
+        "metric": DISTANCE_METRIC,
+        "bootstrap_iter": BOOTSTRAP_ITER,
         "seed": SEED_BOOTSTRAP_SG_TIME_SERIES,
         "start_date": str(START_DATE),
         "end_date": str(END_DATE),
@@ -191,8 +203,6 @@ def analysis():
 
     params_str, params_hash = hash_params(params_dict)
     print(params_hash[:7])
-
-    DAY_TYPES_OVERRIDE = ["WD"]  # I'm only interested in analyzing seasonality in WD
 
     # station_ids=,
     counts_df = load_counts(
@@ -206,14 +216,17 @@ def analysis():
 
     station_groups = counts_df.groupby("station_id")
 
+    _sm_r_ci_table_ins = []
+    _sm_r_ci_table_outs = []
+
     for _, station_df in station_groups:
         if len(station_df) < 200:
             continue
 
-        _, _, station_name = get_station_details(station_df)
+        station_id, station_code, station_name = get_station_details(station_df)
 
         print(station_name)
-        analyze_station(
+        INS_SM_RESULTS, OUTS_SM_RESULTS = analyze_station(
             station_df,
             params_str,
             params_hash,
@@ -221,6 +234,32 @@ def analysis():
             day_types=DAY_TYPES_OVERRIDE,
             artifacts=True,
         )
+
+        # results are of the form {'WD': {('WD', month): (observed R, (lo, hi))}}
+        for rows, sm_results in (
+            (_sm_r_ci_table_ins, INS_SM_RESULTS),
+            (_sm_r_ci_table_outs, OUTS_SM_RESULTS),
+        ):
+            for day_type_results in sm_results.values():
+                for (day_type, month), (R_obs, (q_025, q_975)) in (
+                    day_type_results.items()
+                ):
+                    rows.append(
+                        (
+                            station_id,
+                            station_code,
+                            station_name,
+                            day_type,
+                            month,
+                            R_obs,
+                            q_025,
+                            q_975,
+                        )
+                    )
+
+    # global artifacts
+    tables.sm_r_ci_table(_sm_r_ci_table_ins, params_str, params_hash, "ins")
+    tables.sm_r_ci_table(_sm_r_ci_table_outs, params_str, params_hash, "outs")
 
 
 if __name__ == "__main__":

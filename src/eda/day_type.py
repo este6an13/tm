@@ -19,6 +19,10 @@ from src.utils.seeds import SEED_BOOTSTRAP_SG_TIME_SERIES, SEED_SAMPLING_DATES
 
 BOOTSTRAP_ITER = 5000  # this will be considered a config value
 
+# distance between daily profiles; amplitude-sensitive, which is fine here since
+# day types differ in shape and volume at the same time
+DISTANCE_METRIC = "euclidean"
+
 # analysis param
 rng = default_rng(SEED_BOOTSTRAP_SG_TIME_SERIES)
 
@@ -47,7 +51,7 @@ def within_groups_analysis(sg_matrices):
     dist_arrays = {}
     means = {}
     for g in DAY_TYPES:
-        dist_array = pdist(sg_matrices[g], metric="euclidean")
+        dist_array = pdist(sg_matrices[g], metric=DISTANCE_METRIC)
         mean = dist_array.mean()  # already excludes diagonal
         means[g] = mean
         dist_arrays[g] = dist_array
@@ -57,7 +61,9 @@ def within_groups_analysis(sg_matrices):
 def between_groups_analysis(sg_matrices):
     dist_arrays = {}
     for g1, g2 in DAY_TYPE_PAIRS:
-        pair_dist_matrix = cdist(sg_matrices[g1], sg_matrices[g2], metric="euclidean")
+        pair_dist_matrix = cdist(
+            sg_matrices[g1], sg_matrices[g2], metric=DISTANCE_METRIC
+        )
         pair_dist_array = pair_dist_matrix.ravel()  # 1D to concatenate
         dist_arrays[(g1, g2)] = pair_dist_array
 
@@ -152,6 +158,7 @@ def generate_station_artifacts(
         station_code,
         station_name,
         "ins",
+        DISTANCE_METRIC,
     )
 
     plots.sg_dist_matrix(
@@ -162,6 +169,7 @@ def generate_station_artifacts(
         station_code,
         station_name,
         "outs",
+        DISTANCE_METRIC,
     )
 
 
@@ -227,6 +235,8 @@ def analysis():
         "time_max": TIME_MAX,
         "window_minutes": WINDOW_MINUTES,
         "station_ids": STATION_IDS,
+        "metric": DISTANCE_METRIC,
+        "bootstrap_iter": BOOTSTRAP_ITER,
         "seed_bootstrap": SEED_BOOTSTRAP_SG_TIME_SERIES,
         "seed_sampling_dates": SEED_SAMPLING_DATES,
         "start_date": str(START_DATE),

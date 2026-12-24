@@ -490,6 +490,7 @@ def sg_dist_matrix(
     station_code,
     station_name,
     direction,
+    metric,
 ):
     blocks, dates, labels = [], [], []
 
@@ -511,7 +512,7 @@ def sg_dist_matrix(
     # blocks are stacked into one matrix
     stacked = concatenate(blocks, axis=0)
     # we calcaulte de distances matrix of the whole stack
-    D = squareform(pdist(stacked, metric="euclidean"))
+    D = squareform(pdist(stacked, metric=metric))
     # compute the idx of where each block starts
     # it works both horizontally and vertically, since blocks are squared
     bounds = cumsum([len(b) for b in blocks])[:-1]

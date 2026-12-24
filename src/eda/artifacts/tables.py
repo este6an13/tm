@@ -97,6 +97,28 @@ def g_mr_ci_p_table_outs(_g_mr_ci_p_table_outs, params_str, params_hash):
     record_artifact("g_mr_ci_p_table_outs", params_str, params_hash)
 
 
+def sm_r_ci_table(_sm_r_ci_table, params_str, params_hash, direction):
+    df = DataFrame(
+        [
+            {
+                "station_id": r[0],
+                "station_code": r[1],
+                "station_name": r[2],
+                "day_type": r[3],
+                "month": r[4],
+                "R_obs": round(r[5], 5),
+                "q_025": round(r[6], 5),
+                "q_975": round(r[7], 5),
+            }
+            for r in _sm_r_ci_table
+        ]
+    )
+    df.to_csv(
+        f"artifacts/eda/day_type/{params_hash[:7]}_sm_r_ci_table_{direction}.csv"
+    )
+    record_artifact(f"sm_r_ci_table_{direction}", params_str, params_hash)
+
+
 def sg_clusters_table(_sg_clusters_table, params_str, params_hash, day_type):
     df = DataFrame(
         [
